@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夜の線香花火あみだくじ</title>
+<style>
+:root{
+  --bg:#1b2340;
+  --card:#243055;      
+  --card-text:#f8f5ff;
+  --line:#d7d2df;
+  --btn:#a67dbd;       
+  --btn-pressed:#f59e0b;
+  --btn-ready:#d9a441;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+  background:radial-gradient(circle at top,#243055 0%, var(--bg) 55%, #12172b 100%);
+  color:var(--card-text);
+  min-height:100vh;
+  padding:16px;
+  text-align:center;
+}
+
+.card{
+  max-width:420px;
+  margin:0 auto;
+  background:var(--card);
+  border-radius:26px;
+  padding:20px;
+  box-shadow:
+    0 12px 30px rgba(0,0,0,.35),
+    inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(6px);
+}
+
+h1{
+  margin:0 0 8px;
+  font-size:42px;
+  color:#ffd27a;
+  letter-spacing:.06em;
+  text-shadow:
+    0 0 8px rgba(255,210,122,.45),
+    0 0 16px rgba(255,180,80,.25);
+}
+
+.sub{
+  margin:0 0 16px;
+  color:#f3e9ff;
+  opacity:.95;
+}
+
+select,input,button{
+  width:100%;
+  border-radius:16px;
+  border:none;
+  font-size:20px;
+  padding:16px;
+  margin:10px 0;
+}
+
+select,input{
+  background:#f7f4fb;
+  color:#222;
+}
+
+button{
+  background:var(--btn);
+  color:#fff;
+  font-weight:700;
+  transition:
+    transform .12s ease,
+    background .2s ease,
+    box-shadow .2s ease;
+  box-shadow:0 6px 16px rgba(0,0,0,.18);
+}
+
+button:active{
+  transform:scale(.98);
+}
+
+button.pressed{
+  background:var(--btn-pressed);
+  box-shadow:
+    0 0 18px rgba(245,158,11,.55),
+    0 0 36px rgba(245,158,11,.25);
+}
+
+button.ready{
+  background:var(--btn-ready);
+}
+
+#hint{
+  min-height:28px;
+  margin-top:6px;
+  color:#fff5c4;
+  font-weight:700;
+  letter-spacing:.03em;
+  opacity:0;
+  transform:translateY(4px);
+  transition:opacity .35s ease, transform .35s ease;
+}
+
+#hint.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+#numbers{
+  display:flex;
+  justify-content:space-around;
+  margin:18px 0 8px;
+}
+
+.num{
+  width:64px;
+  height:64px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:28px;
+  font-weight:900;
+  background:#f7f4fb;
+  color:#222;
+  border:3px solid rgba(255,255,255,.7);
+  user-select:none;
+  transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.num.active{
+  background:#ffd27a;
+  box-shadow:
+    0 0 12px rgba(255,210,122,.9),
+    0 0 24px rgba(255,180,80,.45);
+  transform:scale(1.08);
+}
+
+svg{
+  width:100%;
+  height:auto;
+  overflow:visible;
+  margin-top:8px;
+}
+
+.base-line{
+  stroke:var(--line);
+  stroke-width:3;
+  stroke-linecap:round;
+}
+
+.glow-line{
+  fill:none;
+  stroke:#f59e0b;
+  stroke-width:6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  filter:
+    drop-shadow(0 0 2px #fff)
+    drop-shadow(0 0 6px #ffd27a)
+    drop-shadow(0 0 14px #f59e0b);
+}
+
+.spark{
+  fill:#fff;
+  filter:
+    drop-shadow(0 0 4px #fff)
+    drop-shadow(0 0 8px #f59e0b)
+    drop-shadow(0 0 14px #ffd27a);
+}
+
+@keyframes flicker{
+  0%,100%{opacity:1}
+  50%{opacity:.55}
+}
+.flicker{ animation:flicker .11s infinite; }
+
+#flash{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(circle,#ffec9a 0%, rgba(255,190,90,.55) 30%, rgba(255,160,60,.15) 55%, transparent 70%);
+  opacity:0;
+  z-index:15;
+}
+
+#resultOverlay{
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(8,10,18,.55);
+  z-index:20;
+  padding:20px;
+}
+
+#resultBox{
+  width:100%;
+  max-width:340px;
+  background:#fff7ea;
+  color:#2b1d00;
+  border-radius:26px;
+  padding:26px 22px;
+  box-shadow:0 16px 40px rgba(0,0,0,.35);
+  transform:scale(.92);
+}
+
+#onomatope{
+  font-size:16px;
+  font-weight:800;
+  color:#b45309;
+  letter-spacing:.08em;
+  margin-bottom:6px;
+  opacity:0;
+}
+
+#resultText{
+  font-size:40px;
+  font-weight:900;
+  color:#d97706;
+  margin:10px 0 22px;
+  word-break:break-word;
+  text-shadow:0 0 8px rgba(255,210,122,.35);
+}
+
+@keyframes pop{
+  0%{transform:scale(.82)}
+  65%{transform:scale(1.06)}
+  100%{transform:scale(1)}
+}
+
+.pop{
+  animation:pop .42s cubic-bezier(.2,.9,.2,1);
+}
+
+.footer{
+  margin-top:14px;
+  font-size:12px;
+  color:#e9dcff;
+  opacity:.75;
+}
+</style>
+</head>
+<body>
+
+<div id="flash"></div>
+
+<div class="card">
+  <h1>あみだくじ</h1>
+  <p class="sub">夜の線香花火版</p>
+
+  <label>本数をえらぶ</label>
+  <select id="count">
+    <option value="2">2本</option>
+    <option value="3">3本</option>
+    <option value="4">4本</option>
+    <option value="5">5本</option>
+  </select>
+
+  <div id="inputs"></div>
+
+  <button id="makeBtn">あみだを作る</button>
+  <div id="hint"></div>
+
+  <div id="numbers"></div>
+
+  <svg id="board" viewBox="0 0 360 420"></svg>
+
+  <div class="footer">夏祭りの夜、線香花火をゆっくり眺める気分で。</div>
+</div>
+
+<div id="resultOverlay">
+  <div id="resultBox">
+    <div id="onomatope">パチッ！</div>
+    <div style="opacity:.7;font-size:14px">結果</div>
+    <div id="resultText"></div>
+    <button id="againBtn">もう一回</button>
+  </div>
+</div>
+
+<script>
+const countEl = document.getElementById('count');
+const inputsEl = document.getElementById('inputs');
+const numbersEl = document.getElementById('numbers');
+const board = document.getElementById('board');
+const resultOverlay = document.getElementById('resultOverlay');
+const resultBox = document.getElementById('resultBox');
+const resultText = document.getElementById('resultText');
+const onomatope = document.getElementById('onomatope');
+const againBtn = document.getElementById('againBtn');
+const makeBtn = document.getElementById('makeBtn');
+const hint = document.getElementById('hint');
+const flash = document.getElementById('flash');
+
+let count = 2;
+let labels = [];
+let paths = [];
+let segments = [];
+
+function renderInputs(){
+  count = Number(countEl.value);
+  inputsEl.innerHTML = '';
+  for(let i=0;i<count;i++){
+    const input = document.createElement('input');
+    input.maxLength = 20;
+    inputsEl.appendChild(input);
+  }
+}
+countEl.addEventListener('change', renderInputs);
+renderInputs();
+
+makeBtn.addEventListener('click', ()=>{
+  makeBtn.classList.add('pressed');
+  makeBtn.textContent = '作成中…';
+
+  setTimeout(()=>{
+    makeAmida();
+    makeBtn.classList.remove('pressed');
+    makeBtn.classList.add('ready');
+    makeBtn.textContent = 'あみだを作る';
+
+    hint.textContent = '番号を選んでタップ！';
+    hint.classList.add('show');
+  }, 220);
+});
+
+function makeAmida(){
+  labels = [...inputsEl.querySelectorAll('input')]
+    .map((i,idx)=> i.value.trim() || `内容${idx+1}`);
+
+  board.innerHTML = '';
+  numbersEl.innerHTML = '';
+  paths = [];
+  segments = [];
+
+  const top = 20;
+  const bottom = 390;
+  const xs = [];
+  const gap = 300 / (count - 1);
+
+  for(let i=0;i<count;i++){
+    xs.push(30 + gap * i);
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', xs[i]);
+    line.setAttribute('y1', top);
+    line.setAttribute('x2', xs[i]);
+    line.setAttribute('y2', bottom);
+    line.setAttribute('class','base-line');
+    board.appendChild(line);
+
+    const n = document.createElement('div');
+    n.className = 'num';
+    n.textContent = i+1;
+    n.addEventListener('click', ()=>startAnimation(i));
+    numbersEl.appendChild(n);
+  }
+
+  for(let y=70;y<360;y+=45){
+    for(let i=0;i<count-1;i++){
+      if(Math.random()<0.45){
+        const h = document.createElementNS('http://www.w3.org/2000/svg','line');
+        h.setAttribute('x1', xs[i]);
+        h.setAttribute('y1', y);
+        h.setAttribute('x2', xs[i+1]);
+        h.setAttribute('y2', y);
+        h.setAttribute('class','base-line');
+        board.appendChild(h);
+
+        segments.push({x1:xs[i],y1:y,x2:xs[i+1],y2:y});
+      }
+    }
+  }
+
+  for(let start=0; start<count; start++){
+    let xIndex = start;
+    let y = top;
+    const pts = [{x:xs[xIndex],y}];
+
+    const sorted = [...segments].sort((a,b)=>a.y1-b.y1);
+
+    for(const s of sorted){
+      if(s.y1 > y){
+        pts.push({x:xs[xIndex], y:s.y1});
+      }
+
+      if(Math.abs(xs[xIndex]-s.x1)<1 && s.y1>=y){
+        xIndex += 1;
+        pts.push({x:xs[xIndex], y:s.y1});
+        y = s.y1;
+      }else if(Math.abs(xs[xIndex]-s.x2)<1 && s.y1>=y){
+        xIndex -= 1;
+        pts.push({x:xs[xIndex], y:s.y1});
+        y = s.y1;
+      }
+    }
+
+    pts.push({x:xs[xIndex], y:bottom});
+    paths[start] = {points:pts, result:xIndex};
+  }
+}
+
+function pathToD(points){
+  return points.map((p,i)=>`${i===0?'M':'L'} ${p.x} ${p.y}`).join(' ');
+}
+
+function emitSpark(x,y){
+  const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',x);
+  c.setAttribute('cy',y);
+  c.setAttribute('r', 2 + Math.random()*2);
+  c.setAttribute('class','spark');
+  board.appendChild(c);
+
+  const dx = (Math.random()-.5)*16;
+  const dy = (Math.random()-.5)*16;
+
+  c.animate([
+    {transform:'translate(0,0)', opacity:1},
+    {transform:`translate(${dx}px, ${dy}px)`, opacity:0}
+  ],{
+    duration:380 + Math.random()*180,
+    easing:'ease-out'
+  });
+
+  setTimeout(()=>c.remove(), 650);
+}
+
+function emitBurst(x,y){
+  for(let i=0;i<12;i++){
+    const angle = (Math.PI*2/12)*i + Math.random()*0.18;
+    const dist = 12 + Math.random()*22;
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x);
+    c.setAttribute('cy',y);
+    c.setAttribute('r', 2 + Math.random()*2);
+    c.setAttribute('class','spark');
+    board.appendChild(c);
+
+    c.animate([
+      {transform:'translate(0,0) scale(1)', opacity:1},
+      {transform:`translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(.2)`, opacity:0}
+    ],{
+      duration:520 + Math.random()*220,
+      easing:'ease-out'
+    });
+
+    setTimeout(()=>c.remove(), 900);
+  }
+}
+
+function warmFlash(){
+  flash.animate([
+    {opacity:0},
+    {opacity:.9},
+    {opacity:0}
+  ],{
+    duration:520,
+    easing:'ease-out'
+  });
+}
+
+function startAnimation(start){
+  document.querySelectorAll('.num').forEach((n,i)=>{
+    n.classList.toggle('active', i===start);
+  });
+
+  board.querySelectorAll('.glow-line,.spark').forEach(el=>el.remove());
+
+  const info = paths[start];
+  if(!info) return;
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d', pathToD(info.points));
+  path.setAttribute('class','glow-line flicker');
+  board.appendChild(path);
+
+  const length = path.getTotalLength();
+  path.style.strokeDasharray = length;
+  path.style.strokeDashoffset = length;
+
+  const spark = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  spark.setAttribute('r',5);
+  spark.setAttribute('class','spark');
+  board.appendChild(spark);
+
+  const duration = 5000;
+  const startTime = performance.now();
+  let lastSpark = 0;
+
+  function frame(now){
+    const t = Math.min(1, (now - startTime)/duration);
+    path.style.strokeDashoffset = length*(1-t);
+
+    const point = path.getPointAtLength(length*t);
+    spark.setAttribute('cx', point.x);
+    spark.setAttribute('cy', point.y);
+
+    if(now - lastSpark > 120){
+      emitSpark(point.x, point.y);
+      lastSpark = now;
+    }
+
+    if(t < 1){
+      requestAnimationFrame(frame);
+    }else{
+      emitBurst(point.x, point.y);
+
+      setTimeout(()=>{
+        warmFlash();
+
+        setTimeout(()=>{
+          resultText.textContent = labels[info.result];
+          resultOverlay.style.display = 'flex';
+
+          resultBox.classList.remove('pop');
+          void resultBox.offsetWidth;
+          resultBox.classList.add('pop');
+
+          onomatope.animate([
+            {opacity:0, transform:'translateY(6px)'},
+            {opacity:1, transform:'translateY(0)'}
+          ],{
+            duration:260,
+            fill:'forwards'
+          });
+        }, 180);
+
+      }, 140);
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+againBtn.addEventListener('click', ()=>{
+  resultOverlay.style.display = 'none';
+  board.querySelectorAll('.glow-line,.spark').forEach(el=>el.remove());
+  document.querySelectorAll('.num').forEach(n=>n.classList.remove('active'));
+});
+makeAmida();
+</script>
+</body>
+</html>
